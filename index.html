@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Privacy lock: the browser may load this site's own files and nothing else.
+       connect-src 'none' blocks background requests; form-action 'none' blocks form uploads. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; font-src 'self' file:; img-src 'self' file: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="google" content="notranslate">
+  <meta name="description" content="Check a suspicious email for phishing warning signs, privately, in your own browser.">
+  <title>Phishing Email Analyser</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2315110d'/%3E%3Cpath d='M9 11h14M9 16h9M9 21h12' stroke='%23f9f8f5' stroke-width='2.5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#email">Skip to the email box</a>
+
+  <header id="nav">
+    <nav aria-label="Page">
+      <a class="brand" href="#top">Phishing Email Analyser</a>
+      <div id="menu" class="links">
+        <a href="#analyser">Analyser</a>
+        <a href="#how">How it works</a>
+        <a href="#checks">What it checks</a>
+        <a href="#privacy">Privacy</a>
+      </div>
+      <button type="button" id="theme" class="text-btn">Dark theme</button>
+      <a class="pill dark small nav-cta" href="#analyser">Check an email</a>
+      <button type="button" id="menu-btn" class="text-btn" aria-expanded="false" aria-controls="menu">Menu</button>
+    </nav>
+  </header>
+
+  <main id="top">
+    <noscript><p class="notice wrap">This tool needs JavaScript. It runs only on your device.</p></noscript>
+
+    <section class="hero">
+      <div class="gridlines" aria-hidden="true"></div>
+      <canvas id="sphere" aria-hidden="true"></canvas>
+      <div class="wrap hero-body">
+        <p class="eyebrow">Private phishing triage, inside your browser</p>
+        <h1><span>Check before</span> <span>you <span class="cycle"><span id="word">click.</span></span></span></h1>
+        <div class="hero-foot">
+          <p>Paste a suspicious email and see exactly which parts look like a scam, why they matter and what to do next.</p>
+          <div class="hero-actions">
+            <a class="pill dark" href="#analyser">Check an email</a>
+            <button type="button" class="pill" data-demo="sophisticated">Watch it catch one</button>
+          </div>
+        </div>
+      </div>
+      <div class="marquee" aria-label="About this tool">
+        <div class="track">
+          <ul>
+            <li><b>0</b> <span>emails uploaded</span></li>
+            <li><b class="rule-count">28</b> <span>warning signs checked</span></li>
+            <li><b>3</b> <span>sender checks read</span></li>
+            <li><b>6</b> <span>practice emails</span></li>
+          </ul>
+          <ul aria-hidden="true">
+            <li><b>0</b> <span>emails uploaded</span></li>
+            <li><b class="rule-count">28</b> <span>warning signs checked</span></li>
+            <li><b>3</b> <span>sender checks read</span></li>
+            <li><b>6</b> <span>practice emails</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="analyser" class="band">
+      <div class="wrap">
+        <p class="eyebrow">Analyser</p>
+        <h2>Paste it. <span class="soft">See why.</span></h2>
+
+        <div class="sheet input-sheet">
+          <div class="sheet-head"><label for="email">The suspicious email</label><span class="small">Stays on this device</span></div>
+          <textarea id="email" translate="no" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" placeholder="Paste the whole email here, including the From and Subject lines if you can."></textarea>
+          <p id="paste-note" class="paste-note" hidden></p>
+          <div class="actions">
+            <button type="button" id="analyse" class="pill dark">Analyse Email</button>
+            <button type="button" id="clear" class="pill">Clear</button>
+            <p id="status" class="status" role="status"></p>
+          </div>
+        </div>
+
+        <div class="examples">
+          <h3>Or try an invented example</h3>
+          <ul id="examples"></ul>
+        </div>
+
+        <details class="source-help">
+          <summary>How to paste more than the visible text</summary>
+          <p>The full source shows sender checks and hidden link addresses. It also contains your address, so keep it to yourself.</p>
+          <ul>
+            <li><strong>Gmail on a computer:</strong> open the email, choose the three dots, then “Show original”.</li>
+            <li><strong>Outlook on the web:</strong> choose the three dots, then “View”, then “View message source”.</li>
+            <li><strong>Apple Mail on a Mac:</strong> choose View, then Message, then Raw Source.</li>
+          </ul>
+        </details>
+
+        <div id="results" hidden aria-labelledby="verdict-title">
+          <p id="stale" class="notice" hidden>You’ve changed the email since this result. Select “Analyse Email” to update it.</p>
+
+          <div id="verdict" class="verdict">
+            <div class="score" aria-hidden="true"><span id="score-num">0</span><span class="of">/100</span></div>
+            <div>
+              <h2 id="verdict-title" tabindex="-1"></h2>
+              <p id="verdict-line"></p>
+            </div>
+            <div class="ruler">
+              <div id="segments" class="segments"></div>
+              <div class="zones" aria-hidden="true"><span>Low Risk 0–19</span><span>Suspicious 20–59</span><span>High Risk 60–100</span></div>
+            </div>
+          </div>
+
+          <div class="evidence">
+            <div class="sheet marked">
+              <div class="sheet-head"><h3>Your email, marked up</h3><span class="small">Links are switched off</span></div>
+              <div id="marked" class="marked-body" translate="no"></div>
+            </div>
+            <div class="reasons">
+              <h3>Why it scored this</h3>
+              <ol id="findings"></ol>
+              <p id="sum" class="sum"></p>
+            </div>
+          </div>
+
+          <div class="next">
+            <h3>What to do next</h3>
+            <ul id="advice"></ul>
+          </div>
+
+          <div class="details-grid">
+            <div>
+              <h3>Sender checks</h3>
+              <dl id="auth"></dl>
+              <p class="small">Read from the headers you pasted, which can be faked. A pass does not make an email safe: scammers can pass checks for domains they own.</p>
+            </div>
+            <div>
+              <h3>What this tool could not check</h3>
+              <ul id="unchecked"></ul>
+            </div>
+            <div class="span" id="links-block">
+              <h3>Links found</h3>
+              <p class="small">Shown as text only. Do not visit them to test them.</p>
+              <ul id="links" translate="no"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="how" class="band inverted">
+      <div class="wrap">
+        <p class="eyebrow">How it works</p>
+        <h2>Three steps. <span class="soft">No black box.</span></h2>
+        <div class="how-grid">
+          <ol class="steps">
+            <li><button type="button" class="step" aria-pressed="true"><span class="roman">I</span><span><strong>Paste the email</strong><span>The text stays in the page. Nothing is sent anywhere.</span><i></i></span></button></li>
+            <li><button type="button" class="step" aria-pressed="false"><span class="roman">II</span><span><strong>Match the warning signs</strong><span>Written rules look at the wording, links, attachments and sender.</span><i></i></span></button></li>
+            <li><button type="button" class="step" aria-pressed="false"><span class="roman">III</span><span><strong>Add up the points</strong><span>Each sign counts once, so you can check the total yourself.</span><i></i></span></button></li>
+          </ol>
+          <div class="window">
+            <div class="window-head"><span id="window-name">your-email.txt</span><span>Illustration</span></div>
+            <pre id="window-body" aria-live="off"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="checks" class="band">
+      <div class="wrap">
+        <p class="eyebrow">What it checks</p>
+        <h2>The tricks. <span class="soft">Spelled out.</span></h2>
+
+        <article class="feature reveal">
+          <span class="index">01</span>
+          <div><h3>Links that lie</h3><p>Addresses that don’t match their text, raw number addresses, shortened links and imitation brand names.</p><button type="button" class="text-btn under" data-demo="sophisticated">Try a disguised link</button></div>
+          <svg viewBox="0 0 200 140" aria-hidden="true"><rect x="10" y="22" width="120" height="30" rx="15"/><path class="dash" d="M70 52v36q0 16 16 16h30"/><rect x="116" y="88" width="74" height="32" rx="16" class="solid"/><circle r="4" class="solid"><animateMotion dur="2.4s" repeatCount="indefinite" path="M70 52v36q0 16 16 16h30"/></circle></svg>
+        </article>
+        <article class="feature reveal">
+          <span class="index">02</span>
+          <div><h3>Requests for secrets and money</h3><p>Passwords, verification codes, gift cards, surprise fees, invoices and changes to bank details.</p><button type="button" class="text-btn under" data-demo="bec">Try a fake invoice</button></div>
+          <svg viewBox="0 0 200 140" aria-hidden="true"><rect x="30" y="44" width="140" height="52" rx="6"/><g class="solid"><circle cx="55" cy="70" r="6"/><circle cx="78" cy="70" r="6"/><circle cx="101" cy="70" r="6"/><circle cx="124" cy="70" r="6"/></g><path class="caret" d="M145 56v28"/></svg>
+        </article>
+        <article class="feature reveal">
+          <span class="index">03</span>
+          <div><h3>Who really sent it</h3><p>Display names that don’t match, replies routed elsewhere, and failed SPF, DKIM or DMARC results.</p><button type="button" class="text-btn under" data-demo="obvious">Try a forged sender</button></div>
+          <svg viewBox="0 0 200 140" aria-hidden="true"><circle cx="100" cy="70" r="16" class="solid"/><circle cx="100" cy="70" r="36" class="dash"/><circle cx="100" cy="70" r="56"/><circle r="6" class="solid"><animateMotion dur="7s" repeatCount="indefinite" path="M100 14a56 56 0 1 1-.1 0"/></circle></svg>
+        </article>
+        <article class="feature reveal">
+          <span class="index">04</span>
+          <div><h3>Pressure and risky files</h3><p>Deadlines, threats, secrecy, disguised file names, programs posing as documents and requests to enable macros.</p><button type="button" class="text-btn under" data-demo="m365">Try an account warning</button></div>
+          <svg viewBox="0 0 200 140" aria-hidden="true"><circle cx="100" cy="70" r="52"/><path d="M100 70V30"><animateTransform attributeName="transform" type="rotate" from="0 100 70" to="360 100 70" dur="4s" repeatCount="indefinite"/></path><path d="M100 70h24"/><circle cx="100" cy="70" r="5" class="solid"/></svg>
+        </article>
+      </div>
+    </section>
+
+    <section id="privacy" class="band tint">
+      <div class="wrap two">
+        <div>
+          <p class="eyebrow">Privacy</p>
+          <h2>Your email stays with you.</h2>
+          <p id="privacy-text" class="lead">The analysis runs inside your browser. There is no server, account, tracking or AI service behind it, and nothing you paste is saved.</p>
+          <ul class="chips"><li>No uploads</li><li>No accounts</li><li>No analytics</li><li>No cookies</li></ul>
+        </div>
+        <ul class="cards">
+          <li class="reveal"><h3>Blocked by design</h3><p>A Content Security Policy tells the browser to refuse background connections from the page.</p></li>
+          <li class="reveal"><h3>Read as plain text</h3><p>Pasted code is never run, and images inside it are never fetched.</p></li>
+          <li class="reveal"><h3>Test it yourself</h3><p>Turn off your Wi-Fi and analyse an example. It still works.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <div class="caution">
+          <h2>A triage aid, <span class="soft">not a verdict.</span></h2>
+          <p>This educational tool looks for common warning signs. It cannot determine for certain whether an email is malicious or safe.</p>
+          <p>Never click a suspicious link or open an attachment to test it. Verify important messages through the organisation’s official website, its app, or contact details you already have.</p>
+        </div>
+        <div class="scoring">
+          <p>Each sign adds its points once. The score stops at 100. Under 20 is Low Risk, 20 to 59 is Suspicious, and 60 or more is High Risk.</p>
+          <details>
+            <summary>See every warning sign and its points</summary>
+            <table><thead><tr><th scope="col">Warning sign</th><th scope="col">Points</th></tr></thead><tbody id="rules"></tbody></table>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p class="big">Not sure? Don’t click.</p>
+      <a class="pill dark" href="#analyser">Check an email</a>
+    </div>
+    <canvas id="wave" aria-hidden="true"></canvas>
+  </footer>
+
+  <script src="analyzer.js"></script>
+  <script src="examples.js"></script>
+  <script src="app.js"></script>
+  <script src="fx.js"></script>
+</body>
+</html>
